@@ -1,10 +1,10 @@
 // Dip-snatch bot for the xStocks race (NVDAX / QQQX / SPYX / TSLAX, 1-minute bars).
 //
 // Idea: on-chain pool prices jitter around the underlying trend in short
-// bursts. When a stock sags at least 0.5% below its own 30-minute high while
+// bursts. When a stock sags at least 0.55% below its own 25-minute high while
 // still ticking down, buy the dip; let the bounce pay for the round trip and
 // get out at +1.2%, at -1.0%, or after 6 hours, whichever comes first. One
-// position per symbol, sized at 35% of equity, and no fresh entries once
+// position per symbol, sized at 25% of equity, and no fresh entries once
 // equity has slipped 1% below the start (a bad-regime brake: in a steady
 // down-drift the dips keep dipping, so stop feeding them).
 //
@@ -22,9 +22,9 @@ import { runBars } from './vendor/makefun-bars.ts';
 import type { BarsState, Batch, OrderInput } from './vendor/makefun-bars.ts';
 
 // --- tuned constants (swept on the published dev window; neighbours agree) ---
-const LOOKBACK = 30; // bars whose high the dip is measured against
-const DIP_BPS = 50; // entry: close at least 0.5% under the 30-bar high
-const SIZE_BPS = 3500; // 35% of equity per entry
+const LOOKBACK = 25; // bars whose high the dip is measured against
+const DIP_BPS = 55; // entry: close at least 0.55% under the 25-bar high
+const SIZE_BPS = 2500; // 25% of equity per entry
 const TAKE_BPS = 120; // exit: +1.2% from the fill price
 const STOP_BPS = 100; // exit: -1.0% from the fill price
 const MAX_HOLD_BARS = 360; // exit: 6 hours held
