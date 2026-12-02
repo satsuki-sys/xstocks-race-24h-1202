@@ -8,6 +8,12 @@
 // equity has slipped 1% below the start (a bad-regime brake: in a steady
 // down-drift the dips keep dipping, so stop feeding them).
 //
+// Cash discipline inside one reply: the buys of a reply may together spend
+// at most the cash on hand, and a sell's proceeds never fund a buy of the
+// same reply, so each buy is sized against the cash left after the buys
+// already decided in this reply. Without that, two buys sized against the
+// same cash over-commit and the harness refuses the excess.
+//
 // Everything is decided from the bars in each batch (hello / batch / orders /
 // bar are the protocol's own words). No clock, no network, no randomness:
 // two runs on the same bars answer the same orders.
@@ -86,6 +92,9 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
   const startEquity = BigInt(state.hello.capital.quote_units);
   const braked = state.equity < (startEquity * BigInt(BRAKE_BPS)) / BigInt(BPS);
 
+  // Cash left to spend in this reply, after the buys decided above it.
+  let cashLeft = state.cash;
+
   for (const symbol of state.symbols.keys()) {
     const price = priceUsd(state, symbol);
     if (price === null) continue;
@@ -119,9 +128,10 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
     let notional = (state.equity * BigInt(SIZE_BPS)) / BigInt(BPS);
     const room = state.weightRoom(symbol);
     if (notional > room) notional = room;
-    if (notional > state.cash) notional = state.cash;
+    if (notional > cashLeft) notional = cashLeft;
     const minNotional = BigInt(state.hello.fees.min_notional_quote_units);
     if (notional < minNotional) continue;
+    cashLeft -= notional;
     pendingBuy.add(symbol);
     orders.push({ side: 'buy', symbol, notional_quote_units: notional, max_slippage_bps: MAX_SLIPPAGE_BPS });
   }
